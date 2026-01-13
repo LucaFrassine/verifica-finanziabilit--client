@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verifica Finanziabilità | Luca Frassine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #0f172a;
+            --bg-card: #1e293b;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            font-size: 16px;
+            min-height: 100dvh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HERO / PRE-QUIZ */
+        .hero {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px 0;
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+
+        .hero .subtitle {
+            font-size: 18px;
+            color: var(--text-muted);
+            margin-bottom: 32px;
+        }
+
+        .hero-text {
+            font-size: 17px;
+            line-height: 1.7;
+            margin-bottom: 32px;
+            color: var(--text-muted);
+        }
+
+        .disclaimer {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 16px;
+        }
+
+        /* BUTTONS */
+        .btn {
+            display: block;
+            width: 100%;
+            min-height: 56px;
+            padding: 16px 24px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            text-decoration: none;
+            margin-bottom: 16px;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-success {
+            background: var(--success);
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+        }
+
+        .btn-warning:hover {
+            background: #d97706;
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text);
+            margin-top: 16px;
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        /* QUIZ SCREEN */
+        .quiz-screen {
+            display: none;
+            flex-direction: column;
+            min-height: 100dvh;
+            padding: 20px 0;
+        }
+
+        .quiz-screen.active {
+            display: flex;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-card);
+            border-radius: 10px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .question-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .question-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            line-height: 1.3;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .option {
+            position: relative;
+        }
+
+        .option input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+        }
+
+        .option label {
+            display: block;
+            padding: 18px 20px;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+            min-height: 56px;
+            display: flex;
+            align-items: center;
+        }
+
+        .option input[type="radio"]:checked + label {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .option label:hover {
+            border-color: var(--primary);
+        }
+
+        .quiz-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: auto;
+        }
+
+        .quiz-buttons .btn {
+            margin-bottom: 0;
+        }
+
+        .btn-back {
+            flex: 1;
+            background: var(--bg-card);
+        }
+
+        .btn-next {
+            flex: 2;
+        }
+
+        /* RESULT SCREEN */
+        .result-screen {
+            display: none;
+            padding: 40px 0;
+        }
+
+        .result-screen.active {
+            display: block;
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .result-badge.success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .result-badge.warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .result-badge.danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .result-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            line-height: 1.2;
+        }
+
+        .result-text {
+            font-size: 17px;
+            line-height: 1.7;
+            color: var(--text-muted);
+            margin-bottom: 32px;
+        }
+
+        .result-summary {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .result-summary h3 {
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+
+        .result-summary ul {
+            list-style: none;
+        }
+
+        .result-summary li {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 15px;
+        }
+
+        .result-summary li:last-child {
+            border-bottom: none;
+        }
+
+        .result-summary strong {
+            color: var(--primary);
+        }
+
+        .result-box {
+            background: var(--bg-card);
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 32px;
+        }
+
+        .result-box h4 {
+            font-size: 16px;
+            margin-bottom: 12px;
+            color: var(--primary);
+        }
+
+        .result-box ul {
+            list-style: none;
+        }
+
+        .result-box li {
+            padding: 6px 0;
+            padding-left: 24px;
+            position: relative;
+            font-size: 15px;
+            color: var(--text-muted);
+        }
+
+        .result-box li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .cta-note {
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 12px;
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 480px) {
+            .hero h1 {
+                font-size: 28px;
+            }
+
+            .question-title {
+                font-size: 22px;
+            }
+
+            .result-title {
+                font-size: 28px;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HERO / PRE-QUIZ -->
+        <div id="hero" class="hero fade-in">
+            <h1>Scopri se i tuoi clienti sono finanziabili</h1>
+            <p class="subtitle">90 secondi. 5 domande. Risultato immediato.</p>
+            
+            <button class="btn" onclick="startQuiz()">Scopri ora →</button>
+            
+            <div class="hero-text">
+                <p>Se vendi servizi high-ticket (corsi, consulenze, programmi) e oggi concedi rate interne, stai facendo da banca ai tuoi clienti.</p>
+                <p style="margin-top: 16px;">Il mio sistema ti permette di <strong>incassare il 100% subito</strong> (da 1.000€ a 75.000€ a vendita) mentre i tuoi clienti pagano comodamente a rate... ma a una finanziaria esterna, non a te.</p>
+                <p style="margin-top: 16px;"><strong>Elimina rate interne, ritardi di pagamento e insoluti.</strong></p>
+            </div>
+            
+            <button class="btn" onclick="startQuiz()">Scopri ora →</button>
+            
+            <p class="disclaimer">Non chiediamo email. Risultato immediato.</p>
+        </div>
+
+        <!-- QUIZ SCREENS -->
+        <div id="quiz-1" class="quiz-screen">
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 20%"></div>
+            </div>
+            <p class="progress-text">Domanda 1/5</p>
+            
+            <div class="question-card">
+                <h2 class="question-title">Qual è il tuo ticket medio di vendita?</h2>
+                
+                <div class="options">
+                    <div class="option">
+                        <input type="radio" name="q1" id="q1-1" value="Sotto 1.000€">
+                        <label for="q1-1">Sotto 1.000€</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q1" id="q1-2" value="1.000€ – 3.000€">
+                        <label for="q1-2">1.000€ – 3.000€</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q1" id="q1-3" value="3.000€ – 7.000€">
+                        <label for="q1-3">3.000€ – 7.000€</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q1" id="q1-4" value="7.000€ – 15.000€">
+                        <label for="q1-4">7.000€ – 15.000€</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q1" id="q1-5" value="15.000€ – 75.000€">
+                        <label for="q1-5">15.000€ – 75.000€</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q1" id="q1-6" value="Oltre 75.000€">
+                        <label for="q1-6">Oltre 75.000€</label>
+                    </div>
+                </div>
+                
+                <div class="quiz-buttons">
+                    <button class="btn btn-next" onclick="nextQuestion(1)">Avanti →</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-2" class="quiz-screen">
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 40%"></div>
+            </div>
+            <p class="progress-text">Domanda 2/5</p>
+            
+            <div class="question-card">
+                <h2 class="question-title">Cosa vendi?</h2>
+                
+                <div class="options">
+                    <div class="option">
+                        <input type="radio" name="q2" id="q2-1" value="Corsi / Programmi">
+                        <label for="q2-1">Corsi / Programmi</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q2" id="q2-2" value="Consulenza / Done-for-you">
+                        <label for="q2-2">Consulenza / Done-for-you</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q2" id="q2-3" value="Coaching / Mentorship">
+                        <label for="q2-3">Coaching / Mentorship</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q2" id="q2-4" value="Agenzia / Servizi">
+                        <label for="q2-4">Agenzia / Servizi</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q2" id="q2-5" value="Altro">
+                        <label for="q2-5">Altro</label>
+                    </div>
+                </div>
+                
+                <div class="quiz-buttons">
+                    <button class="btn btn-back btn-secondary" onclick="prevQuestion(2)">← Indietro</button>
+                    <button class="btn btn-next" onclick="nextQuestion(2)">Avanti →</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-3" class="quiz-screen">
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 60%"></div>
+            </div>
+            <p class="progress-text">Domanda 3/5</p>
+            
+            <div class="question-card">
+                <h2 class="question-title">Come incassi oggi?</h2>
+                
+                <div class="options">
+                    <div class="option">
+                        <input type="radio" name="q3" id="q3-1" value="Tutto subito">
+                        <label for="q3-1">Tutto subito</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q3" id="q3-2" value="Rate interne (2–6)">
+                        <label for="q3-2">Rate interne (2–6)</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q3" id="q3-3" value="Rate interne (7–12+)">
+                        <label for="q3-3">Rate interne (7–12+)</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q3" id="q3-4" value="Mix (unico + rate)">
+                        <label for="q3-4">Mix (unico + rate)</label>
+                    </div>
+                </div>
+                
+                <div class="quiz-buttons">
+                    <button class="btn btn-back btn-secondary" onclick="prevQuestion(3)">← Indietro</button>
+                    <button class="btn btn-next" onclick="nextQuestion(3)">Avanti →</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-4" class="quiz-screen">
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 80%"></div>
+            </div>
+            <p class="progress-text">Domanda 4/5</p>
+            
+            <div class="question-card">
+                <h2 class="question-title">A chi vendi principalmente?</h2>
+                
+                <div class="options">
+                    <div class="option">
+                        <input type="radio" name="q4" id="q4-1" value="Privati (B2C)">
+                        <label for="q4-1">Privati (B2C)</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q4" id="q4-2" value="Liberi professionisti / Partite IVA">
+                        <label for="q4-2">Liberi professionisti / Partite IVA</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q4" id="q4-3" value="Aziende (B2B incluse SRL)">
+                        <label for="q4-3">Aziende (B2B incluse SRL)</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q4" id="q4-4" value="Esclusivamente aziende (solo B2B / solo SRL)">
+                        <label for="q4-4">Esclusivamente aziende (solo B2B / solo SRL)</label>
+                    </div>
+                </div>
+                
+                <div class="quiz-buttons">
+                    <button class="btn btn-back btn-secondary" onclick="prevQuestion(4)">← Indietro</button>
+                    <button class="btn btn-next" onclick="nextQuestion(4)">Avanti →</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-5" class="quiz-screen">
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 100%"></div>
+            </div>
+            <p class="progress-text">Domanda 5/5</p>
+            
+            <div class="question-card">
+                <h2 class="question-title">Quanti soldi hai oggi bloccati in rate non ancora incassate?</h2>
+                
+                <div class="options">
+                    <div class="option">
+                        <input type="radio" name="q5" id="q5-1" value="0€ (incasso tutto subito)">
+                        <label for="q5-1">0€ (incasso tutto subito)</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q5" id="q5-2" value="< 10.000€">
+                        <label for="q5-2">< 10.000€</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q5" id="q5-3" value="10.000€ – 30.000€">
+                        <label for="q5-3">10.000€ – 30.000€</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q5" id="q5-4" value="30.000€ – 50.000€">
+                        <label for="q5-4">30.000€ – 50.000€</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q5" id="q5-5" value="50.000€ – 100.000€">
+                        <label for="q5-5">50.000€ – 100.000€</label>
+                    </div>
+                    <div class="option">
+                        <input type="radio" name="q5" id="q5-6" value="> 100.000€">
+                        <label for="q5-6">> 100.000€</label>
+                    </div>
+                </div>
+                
+                <div class="quiz-buttons">
+                    <button class="btn btn-back btn-secondary" onclick="prevQuestion(5)">← Indietro</button>
+                    <button class="btn btn-next" onclick="showResult()">Vedi risultato →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div id="result" class="result-screen">
+            <div id="result-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // CAMBIA QUESTO NUMERO SE NECESSARIO
+        const WHATSAPP_NUMBER = '393482596299';
+        
+        let answers = {};
+
+        function startQuiz() {
+            document.getElementById('hero').classList.add('hidden');
+            document.getElementById('quiz-1').classList.add('active');
+        }
+
+        function nextQuestion(current) {
+            const selected = document.querySelector(`input[name="q${current}"]:checked`);
+            if (!selected) {
+                alert('Seleziona una risposta per continuare');
+                return;
+            }
+            
+            answers[`q${current}`] = selected.value;
+            
+            document.getElementById(`quiz-${current}`).classList.remove('active');
+            if (current < 5) {
+                document.getElementById(`quiz-${current + 1}`).classList.add('active');
+            }
+        }
+
+        function prevQuestion(current) {
+            document.getElementById(`quiz-${current}`).classList.remove('active');
+            document.getElementById(`quiz-${current - 1}`).classList.add('active');
+        }
+
+        function showResult() {
+            const selected = document.querySelector('input[name="q5"]:checked');
+            if (!selected) {
+                alert('Seleziona una risposta per continuare');
+                return;
+            }
+            answers.q5 = selected.value;
+
+            // LOGICA RISULTATO
+            let resultType = 'finanziabile'; // default
+            let resultBadge = 'success';
+            let resultTitle = '✅ Il tuo business È finanziabile';
+            let resultText = '';
+            let resultBullets = [];
+
+            // Hard rule: sotto 1000€ = NON FINANZIABILE
+            if (answers.q1 === 'Sotto 1.000€') {
+                resultType = 'non-finanziabile';
+                resultBadge = 'danger';
+                resultTitle = '❌ Al momento il tuo business non è finanziabile';
+                resultText = 'In base alle tue risposte, il ticket medio è sotto la soglia minima di 1.000€ richiesta dalle finanziarie esterne. Per accedere al sistema di incasso immediato, è necessario ristrutturare l\'offerta o aumentare il valore percepito.';
+                resultBullets = [
+                    'Rivedi il posizionamento e il pricing della tua offerta',
+                    'Considera bundle o upsell per superare i 1.000€',
+                    'Posso aiutarti a ristrutturare il modello per renderlo finanziabile'
+                ];
+            } else {
+                // Tutti gli altri casi: finanziabile o parzialmente
+                if ((answers.q3 === 'Tutto subito' && answers.q5 === '0€ (incasso tutto subito)')) {
+                    resultType = 'parzialmente';
+                    resultBadge = 'warning';
+                    resultTitle = '⚠️ Il tuo business è parzialmente finanziabile';
+                    resultText = 'Stai già incassando tutto subito, ottimo! Ma potresti comunque beneficiare del sistema di finanziarie per aumentare il tasso di conversione offrendo ai clienti la possibilità di dilazionare senza rischio per te.';
+                    resultBullets = [
+                        'Aumenta il tasso di chiusura offrendo rate (senza rischio)',
+                        'Mantieni liquidità al 100% delegando il rischio',
+                        'Scala più velocemente con meno obiezioni in call'
+                    ];
+                } else if (answers.q3 === 'Rate interne (7–12+)' || answers.q5.includes('30.000') || answers.q5.includes('50.000') || answers.q5.includes('100.000')) {
+                    resultType = 'finanziabile';
+                    resultBadge = 'success';
+                    resultTitle = '✅ Il tuo business È finanziabile (alta priorità)';
+                    resultText = `In base alle tue risposte, hai un problema serio di cashflow. Stai facendo da banca ai tuoi clienti e hai liquidità bloccata in rate. Il sistema di finanziarie esterne ti permette di incassare il 100% subito (da 1.000€ a 75.000€) eliminando rate interne, ritardi e insoluti.`;
+                    resultBullets = [
+                        'Incassi tutto subito, i clienti pagano a rate alla finanziaria',
+                        'Zero rischio insoluti: te lo assume la finanziaria',
+                        'Liquidità immediata per reinvestire e scalare'
+                    ];
+                } else if (answers.q3 === 'Rate interne (2–6)' || (answers.q5.includes('10.000') && !answers.q5.includes('< 10.000'))) {
+                    resultType = 'finanziabile';
+                    resultBadge = 'success';
+                    resultTitle = '✅ Il tuo business È finanziabile';
+                    resultText = 'In base alle tue risposte, hai già un modello di incasso a rate. Puoi eliminare completamente la gestione interna e il rischio di insoluti delegando tutto a una finanziaria esterna, incassando il 100% subito.';
+                    resultBullets = [
+                        'Elimina la gestione delle rate interne',
+                        'Incassa tutto subito senza rischio',
+                        'Migliora il cashflow e la prevedibilità'
+                    ];
+                } else {
+                    resultType = 'parzialmente';
+                    resultBadge = 'warning';
+                    resultTitle = '⚠️ Il tuo business è parzialmente finanziabile';
+                    resultText = 'In base alle tue risposte, il tuo modello può beneficiare del sistema di finanziarie esterne, ma con alcuni aggiustamenti. Posso aiutarti a ottimizzare la struttura per massimizzare liquidità e conversione.';
+                    resultBullets = [
+                        'Ottimizza il modello di incasso per massimizzare liquidità',
+                        'Riduci il rischio di insoluti e ritardi',
+                        'Aumenta il tasso di chiusura offrendo rate senza rischio'
+                    ];
+                }
+            }
+
+            // Costruisci messaggio WhatsApp
+            const waMessage = `Ciao Luca, ho completato la verifica di finanziabilità.
+
+Ticket medio: ${answers.q1}
+Vendo: ${answers.q2}
+Incasso: ${answers.q3}
+Target: ${answers.q4}
+Rate bloccate: ${answers.q5}
+
+Voglio capire come incassare tutto subito con finanziaria esterna.`;
+
+            const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
+
+            // Costruisci HTML risultato
+            let resultHTML = `
+                <div class="fade-in">
+                    <span class="result-badge ${resultBadge}">${resultType.toUpperCase()}</span>
+                    <h1 class="result-title">${resultTitle}</h1>
+                    
+                    <a href="${waLink}" class="btn ${resultBadge === 'success' ? 'btn-success' : (resultBadge === 'warning' ? 'btn-warning' : '')}">Contattami su WhatsApp →</a>
+                    
+                    <p class="result-text">${resultText}</p>
+                    
+                    <div class="result-summary">
+                        <h3>📋 Riepilogo delle tue risposte</h3>
+                        <ul>
+                            <li><strong>Ticket medio:</strong> ${answers.q1}</li>
+                            <li><strong>Cosa vendi:</strong> ${answers.q2}</li>
+                            <li><strong>Come incassi:</strong> ${answers.q3}</li>
+                            <li><strong>Target:</strong> ${answers.q4}</li>
+                            <li><strong>Rate bloccate:</strong> ${answers.q5}</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="result-box">
+                        <h4>💡 Cosa significa per te</h4>
+                        <ul>
+                            ${resultBullets.map(b => `<li>${b}</li>`).join('')}
+                        </ul>
+                    </div>
+                    
+                    <a href="${waLink}" class="btn ${resultBadge === 'success' ? 'btn-success' : (resultBadge === 'warning' ? 'btn-warning' : '')}">Contattami su WhatsApp →</a>
+                    
+                    <p class="cta-note">Rispondo io personalmente.</p>
+                    
+                    <button class="btn btn-secondary" onclick="location.reload()">← Ricomincia il test</button>
+                </div>
+            `;
+
+            document.getElementById('result-content').innerHTML = resultHTML;
+            document.getElementById('quiz-5').classList.remove('active');
+            document.getElementById('result').classList.add('active');
+        }
+    </script>
+</body>
+</html>
